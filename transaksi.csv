@@ -1,0 +1,5 @@
+id_transaksi,id_akun,tanggal,keterangan,jenis,kategori,nominal
+1,3,2026-10-13,gaji awal,pemasukan,tabungan,1000000000
+2,3,2026-10-15,Iphone 18 promax burgundy 2TB cash,pengeluaran,self reward,60000000
+3,3,2026-12-8,beli sunscreen,pemasukan,skincare,100000
+4,3,2026-12-09,beli cilok,pengeluaran,makan,5000

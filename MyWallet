@@ -1,0 +1,720 @@
+# ==========================================================
+# MyWallet: Aplikasi Pencatatan dan Rekapitulasi Keuangan Pribadi
+# Ada 2 role:
+#   1. anak      = pemilik catatan, bisa tambah, ubah, hapus data
+#   2. orang tua = hanya bisa memantau (melihat) data milik anaknya
+# Data disimpan di 3 file csv:
+#   user.csv      = data akun (nama, username, password, role)
+#   transaksi.csv = catatan pemasukan dan pengeluaran
+#   budget.csv    = batas anggaran per bulan
+# ==========================================================
+
+
+# ---------- 1. Siapkan file csv ----------
+# mode "a" membuat file kalau belum ada
+# dan tidak menghapus isinya kalau filenya sudah ada
+file = open("user.csv", "a")
+file.close()
+file = open("transaksi.csv", "a")
+file.close()
+file = open("budget.csv", "a")
+file.close()
+
+
+# ---------- 2. Baca isi file csv ke dalam list ----------
+# setiap baris csv diubah jadi list kecil, lalu dimasukkan ke list besar
+# baris pertama (judul kolom) dilewati pakai [1:]
+
+akun = []
+file = open("user.csv", "r")
+semua_baris = file.readlines()
+file.close()
+for baris in semua_baris[1:]:
+    baris = baris.strip()
+    if baris != "":
+        akun.append(baris.split(","))
+
+transaksi = []
+file = open("transaksi.csv", "r")
+semua_baris = file.readlines()
+file.close()
+for baris in semua_baris[1:]:
+    baris = baris.strip()
+    if baris != "":
+        transaksi.append(baris.split(","))
+
+budget = []
+file = open("budget.csv", "r")
+semua_baris = file.readlines()
+file.close()
+for baris in semua_baris[1:]:
+    baris = baris.strip()
+    if baris != "":
+        budget.append(baris.split(","))
+
+
+# ---------- 3. Daftar menu ----------
+# daftar_menu dipakai untuk menampilkan, daftar_aksi dipakai untuk menjalankan
+# urutannya harus sama, menu nomor 1 sama dengan aksi nomor 1
+
+menu_awal = ["Login", "Register", "Exit"]
+aksi_awal = ["login", "register", "keluar"]
+
+menu_anak = [
+    "Buat catatan baru",
+    "Lihat histori keuangan",
+    "Ubah catatan",
+    "Hapus catatan",
+    "Lihat laporan bulanan",
+    "Lihat catatan berdasarkan filter",
+    "Buat batas budget bulanan",
+    "Lihat batas budget bulanan",
+    "Ubah batas budget bulanan",
+    "Hapus batas budget bulanan",
+    "Ubah profil",
+    "Logout",
+]
+aksi_anak = [
+    "tambah", "histori", "ubah", "hapus", "laporan", "filter",
+    "budget_buat", "budget_lihat", "budget_ubah", "budget_hapus",
+    "profil", "logout",
+]
+
+# orang tua hanya punya menu untuk melihat, tidak ada tambah, ubah, atau hapus
+menu_ortu = [
+    "Lihat histori keuangan anak",
+    "Lihat laporan bulanan anak",
+    "Lihat catatan anak berdasarkan filter",
+    "Lihat batas budget anak",
+    "Ubah profil",
+    "Logout",
+]
+aksi_ortu = ["histori", "laporan", "filter", "budget_lihat", "profil", "logout"]
+
+# judul tabel catatan (ljust dipakai supaya kolomnya rata)
+judul_tabel = "ID".ljust(5) + "Tanggal".ljust(12) + "Jenis".ljust(13) + "Kategori".ljust(14) + "Nominal".ljust(12) + "Keterangan"
+garis = "-" * 70
+
+
+# ---------- 4. Variabel status program ----------
+# id_login kosong artinya belum ada yang login
+id_login = ""
+role_login = ""
+nama_login = ""
+# id_lihat = id akun yang datanya sedang dilihat
+# kalau yang login anak, isinya id anak itu sendiri
+# kalau yang login orang tua, isinya id anaknya
+id_lihat = ""
+nama_dilihat = ""
+
+jalan = True
+
+
+# ---------- 5. Program utama ----------
+while jalan:
+    # ada_perubahan jadi True kalau ada data yang berubah
+    # nanti di akhir putaran, kalau True maka semua file csv disimpan
+    ada_perubahan = False
+    aksi = ""
+
+    # ----- tampilkan menu sesuai kondisi login -----
+    print()
+    if id_login == "":
+        print("===== MYWALLET =====")
+        daftar_menu = menu_awal
+        daftar_aksi = aksi_awal
+    elif role_login == "anak":
+        print("===== MENU ANAK =====")
+        print("Halo,", nama_login)
+        daftar_menu = menu_anak
+        daftar_aksi = aksi_anak
+    else:
+        print("===== MENU ORANG TUA =====")
+        print("Halo,", nama_login)
+        print("Memantau keuangan:", nama_dilihat)
+        daftar_menu = menu_ortu
+        daftar_aksi = aksi_ortu
+
+    nomor = 1
+    for teks in daftar_menu:
+        print(str(nomor) + ". " + teks)
+        nomor = nomor + 1
+
+    pilih = input("Pilih menu: ")
+    # isdigit() mengecek apakah isinya angka semua
+    if pilih.isdigit() and int(pilih) >= 1 and int(pilih) <= len(daftar_aksi):
+        aksi = daftar_aksi[int(pilih) - 1]
+    else:
+        print("Pilihan tidak ada")
+
+    # ======================================================
+    # LOGIN
+    # ======================================================
+    if aksi == "login":
+        username = input("Username: ")
+        password = input("Password: ")
+        ketemu = False
+        for a in akun:
+            # a[2] = username, a[3] = password
+            if a[2] == username and a[3] == password:
+                ketemu = True
+                id_login = a[0]
+                nama_login = a[1]
+                role_login = a[4]
+                if role_login == "anak":
+                    id_lihat = a[0]
+                    nama_dilihat = a[1]
+                else:
+                    # kalau orang tua, id anaknya ada di kolom ke-6 (a[5])
+                    id_lihat = a[5]
+                    for b in akun:
+                        if b[0] == id_lihat:
+                            nama_dilihat = b[1]
+                break
+        if ketemu:
+            print("Login berhasil")
+        else:
+            print("Username atau password salah")
+
+    # ======================================================
+    # REGISTER
+    # ======================================================
+    elif aksi == "register":
+        print("Daftar sebagai:")
+        print("1. Anak (pemilik catatan keuangan)")
+        print("2. Orang tua (hanya memantau)")
+        pilih_role = input("Pilih (1/2): ")
+
+        if pilih_role != "1" and pilih_role != "2":
+            print("Pilihan role tidak ada")
+        else:
+            # replace(",", " ") dipakai karena koma bisa merusak file csv
+            nama = input("Nama: ").replace(",", " ").strip()
+            username = input("Username: ").replace(",", " ").strip()
+            password = input("Password (minimal 4 karakter): ").replace(",", " ").strip()
+
+            # cek apakah username sudah dipakai
+            sudah_ada = False
+            for a in akun:
+                if a[2] == username:
+                    sudah_ada = True
+
+            # kalau orang tua, harus isi username anak yang dipantau
+            id_anak = "-"
+            anak_valid = True
+            if pilih_role == "2":
+                username_anak = input("Username anak yang ingin dipantau: ").strip()
+                anak_valid = False
+                for a in akun:
+                    if a[2] == username_anak and a[4] == "anak":
+                        anak_valid = True
+                        id_anak = a[0]
+
+            if nama == "" or username == "":
+                print("Nama dan username tidak boleh kosong")
+            elif len(password) < 4:
+                print("Password minimal 4 karakter")
+            elif sudah_ada:
+                print("Username sudah dipakai, coba yang lain")
+            elif anak_valid == False:
+                print("Akun anak dengan username itu tidak ditemukan")
+            else:
+                # cari id terbesar, id baru = id terbesar + 1
+                terbesar = 0
+                for a in akun:
+                    if int(a[0]) > terbesar:
+                        terbesar = int(a[0])
+                id_baru = str(terbesar + 1)
+
+                if pilih_role == "1":
+                    role = "anak"
+                else:
+                    role = "ortu"
+
+                akun.append([id_baru, nama, username, password, role, id_anak])
+                ada_perubahan = True
+                print("Register berhasil, silakan login")
+
+    # ======================================================
+    # LOGOUT DAN EXIT
+    # ======================================================
+    elif aksi == "logout":
+        id_login = ""
+        role_login = ""
+        nama_login = ""
+        id_lihat = ""
+        nama_dilihat = ""
+        print("Berhasil logout")
+
+    elif aksi == "keluar":
+        jalan = False
+        print("Terima kasih telah memakai MyWallet")
+
+    # ======================================================
+    # TAMBAH CATATAN (hanya anak)
+    # ======================================================
+    elif aksi == "tambah":
+        print("--- Buat Catatan Baru ---")
+        tanggal = input("Tanggal (format YYYY-MM-DD, contoh 2026-11-19): ").strip()
+
+        # cek format tanggal: panjang 10, tanda "-" ada di posisi 4 dan 7
+        tanggal_valid = False
+        if len(tanggal) == 10 and tanggal[4] == "-" and tanggal[7] == "-":
+            tahun = tanggal[0:4]
+            bulan = tanggal[5:7]
+            hari = tanggal[8:10]
+            if tahun.isdigit() and bulan.isdigit() and hari.isdigit():
+                if int(bulan) >= 1 and int(bulan) <= 12 and int(hari) >= 1 and int(hari) <= 31:
+                    tanggal_valid = True
+
+        if tanggal_valid == False:
+            print("Format tanggal salah, catatan dibatalkan")
+        else:
+            pilih_jenis = input("Jenis (1. pemasukan, 2. pengeluaran): ")
+            if pilih_jenis != "1" and pilih_jenis != "2":
+                print("Pilihan jenis salah, catatan dibatalkan")
+            else:
+                kategori = input("Kategori (contoh: makan, transport, gaji): ").replace(",", " ").strip().lower()
+                nominal = input("Nominal (angka saja, tanpa titik): ").strip()
+                keterangan = input("Keterangan: ").replace(",", " ").strip()
+
+                if kategori == "":
+                    print("Kategori tidak boleh kosong, catatan dibatalkan")
+                elif nominal.isdigit() == False:
+                    print("Nominal harus angka, catatan dibatalkan")
+                elif int(nominal) <= 0:
+                    print("Nominal harus lebih dari 0, catatan dibatalkan")
+                else:
+                    if pilih_jenis == "1":
+                        jenis = "pemasukan"
+                    else:
+                        jenis = "pengeluaran"
+
+                    terbesar = 0
+                    for t in transaksi:
+                        if int(t[0]) > terbesar:
+                            terbesar = int(t[0])
+                    id_baru = str(terbesar + 1)
+
+                    transaksi.append([id_baru, id_login, tanggal, keterangan, jenis, kategori, str(int(nominal))])
+                    ada_perubahan = True
+                    print("Catatan berhasil ditambahkan dengan ID", id_baru)
+
+                    # kalau pengeluaran, cek apakah budget bulan itu terlampaui
+                    if jenis == "pengeluaran":
+                        bulan_ini = tanggal[0:7]
+                        total_keluar = 0
+                        for t in transaksi:
+                            if t[1] == id_login and t[4] == "pengeluaran" and t[2][0:7] == bulan_ini:
+                                total_keluar = total_keluar + int(t[6])
+                        for b in budget:
+                            if b[1] == id_login and b[2] == bulan_ini:
+                                if total_keluar > int(b[3]):
+                                    lebih = total_keluar - int(b[3])
+                                    print("PERINGATAN: budget bulan", bulan_ini, "terlampaui Rp" + str(lebih))
+                                else:
+                                    sisa = int(b[3]) - total_keluar
+                                    print("Sisa budget bulan", bulan_ini, ": Rp" + str(sisa))
+
+    # ======================================================
+    # LIHAT HISTORI (anak dan orang tua)
+    # ======================================================
+    elif aksi == "histori":
+        print("--- Histori Keuangan:", nama_dilihat, "---")
+        print(judul_tabel)
+        print(garis)
+        jumlah = 0
+        total_masuk = 0
+        total_keluar = 0
+        for t in transaksi:
+            if t[1] == id_lihat:
+                print(t[0].ljust(5) + t[2].ljust(12) + t[4].ljust(13) + t[5].ljust(14) + ("Rp" + t[6]).ljust(12) + t[3])
+                jumlah = jumlah + 1
+                # total dihitung manual pakai perulangan
+                if t[4] == "pemasukan":
+                    total_masuk = total_masuk + int(t[6])
+                else:
+                    total_keluar = total_keluar + int(t[6])
+        print(garis)
+        if jumlah == 0:
+            print("Belum ada catatan")
+        else:
+            print("Total pemasukan  : Rp" + str(total_masuk))
+            print("Total pengeluaran: Rp" + str(total_keluar))
+            print("Saldo akhir      : Rp" + str(total_masuk - total_keluar))
+
+    # ======================================================
+    # UBAH CATATAN (hanya anak)
+    # ======================================================
+    elif aksi == "ubah":
+        print("--- Ubah Catatan ---")
+        id_cari = input("Masukkan ID catatan yang ingin diubah: ").strip()
+        ketemu = False
+        for t in transaksi:
+            # t[0] = id catatan, t[1] = id pemilik
+            if t[0] == id_cari and t[1] == id_login:
+                ketemu = True
+                print("Data sekarang:")
+                print(judul_tabel)
+                print(t[0].ljust(5) + t[2].ljust(12) + t[4].ljust(13) + t[5].ljust(14) + ("Rp" + t[6]).ljust(12) + t[3])
+                print("Kalau tidak ingin mengubah bagian itu, langsung tekan Enter")
+
+                tanggal_baru = input("Tanggal baru (YYYY-MM-DD): ").strip()
+                jenis_baru = input("Jenis baru (1. pemasukan, 2. pengeluaran): ").strip()
+                kategori_baru = input("Kategori baru: ").replace(",", " ").strip().lower()
+                nominal_baru = input("Nominal baru: ").strip()
+                keterangan_baru = input("Keterangan baru: ").replace(",", " ").strip()
+
+                # t menunjuk ke list aslinya, jadi kalau t diubah, data di list transaksi ikut berubah
+                if tanggal_baru != "":
+                    tanggal_valid = False
+                    if len(tanggal_baru) == 10 and tanggal_baru[4] == "-" and tanggal_baru[7] == "-":
+                        tahun = tanggal_baru[0:4]
+                        bulan = tanggal_baru[5:7]
+                        hari = tanggal_baru[8:10]
+                        if tahun.isdigit() and bulan.isdigit() and hari.isdigit():
+                            if int(bulan) >= 1 and int(bulan) <= 12 and int(hari) >= 1 and int(hari) <= 31:
+                                tanggal_valid = True
+                    if tanggal_valid:
+                        t[2] = tanggal_baru
+                    else:
+                        print("Tanggal tidak valid, tanggal lama tetap dipakai")
+
+                if jenis_baru == "1":
+                    t[4] = "pemasukan"
+                elif jenis_baru == "2":
+                    t[4] = "pengeluaran"
+                elif jenis_baru != "":
+                    print("Jenis tidak valid, jenis lama tetap dipakai")
+
+                if kategori_baru != "":
+                    t[5] = kategori_baru
+
+                if nominal_baru != "":
+                    if nominal_baru.isdigit() and int(nominal_baru) > 0:
+                        t[6] = str(int(nominal_baru))
+                    else:
+                        print("Nominal tidak valid, nominal lama tetap dipakai")
+
+                if keterangan_baru != "":
+                    t[3] = keterangan_baru
+
+                ada_perubahan = True
+                print("Catatan berhasil diubah")
+                break
+        if ketemu == False:
+            print("Catatan dengan ID itu tidak ditemukan")
+
+    # ======================================================
+    # HAPUS CATATAN (hanya anak)
+    # ======================================================
+    elif aksi == "hapus":
+        print("--- Hapus Catatan ---")
+        id_cari = input("Masukkan ID catatan yang ingin dihapus: ").strip()
+        ketemu = False
+        for t in transaksi:
+            if t[0] == id_cari and t[1] == id_login:
+                ketemu = True
+                print("Catatan:", t[2], "|", t[4], "|", t[5], "| Rp" + t[6], "|", t[3])
+                yakin = input("Yakin ingin menghapus? (y/n): ").lower()
+                if yakin == "y":
+                    transaksi.remove(t)
+                    ada_perubahan = True
+                    print("Catatan berhasil dihapus")
+                else:
+                    print("Penghapusan dibatalkan")
+                break
+        if ketemu == False:
+            print("Catatan dengan ID itu tidak ditemukan")
+
+    # ======================================================
+    # LAPORAN BULANAN (anak dan orang tua)
+    # ======================================================
+    elif aksi == "laporan":
+        print("--- Laporan Bulanan:", nama_dilihat, "---")
+        bulan_cari = input("Masukkan bulan (format YYYY-MM, contoh 2026-11): ").strip()
+
+        bulan_valid = False
+        if len(bulan_cari) == 7 and bulan_cari[4] == "-":
+            if bulan_cari[0:4].isdigit() and bulan_cari[5:7].isdigit():
+                if int(bulan_cari[5:7]) >= 1 and int(bulan_cari[5:7]) <= 12:
+                    bulan_valid = True
+
+        if bulan_valid == False:
+            print("Format bulan salah")
+        else:
+            total_masuk = 0
+            total_keluar = 0
+            jumlah = 0
+            # dua list ini dipakai untuk rekap pengeluaran per kategori
+            # kat_nama[0] berpasangan dengan kat_total[0], dst
+            kat_nama = []
+            kat_total = []
+
+            for t in transaksi:
+                if t[1] == id_lihat and t[2][0:7] == bulan_cari:
+                    jumlah = jumlah + 1
+                    if t[4] == "pemasukan":
+                        total_masuk = total_masuk + int(t[6])
+                    else:
+                        total_keluar = total_keluar + int(t[6])
+                        if t[5] in kat_nama:
+                            urutan = kat_nama.index(t[5])
+                            kat_total[urutan] = kat_total[urutan] + int(t[6])
+                        else:
+                            kat_nama.append(t[5])
+                            kat_total.append(int(t[6]))
+
+            if jumlah == 0:
+                print("Tidak ada catatan di bulan", bulan_cari)
+            else:
+                print("Jumlah catatan   :", jumlah)
+                print("Total pemasukan  : Rp" + str(total_masuk))
+                print("Total pengeluaran: Rp" + str(total_keluar))
+                print("Saldo bulan ini  : Rp" + str(total_masuk - total_keluar))
+
+                print()
+                print("Rekap pengeluaran per kategori:")
+                if len(kat_nama) == 0:
+                    print("Tidak ada pengeluaran")
+                for i in range(len(kat_nama)):
+                    print("-", kat_nama[i].ljust(14), "Rp" + str(kat_total[i]))
+
+                # bandingkan dengan budget bulan itu
+                print()
+                ada_budget = False
+                for b in budget:
+                    if b[1] == id_lihat and b[2] == bulan_cari:
+                        ada_budget = True
+                        batas = int(b[3])
+                        print("Batas budget     : Rp" + str(batas))
+                        if total_keluar > batas:
+                            print("Status: OVER BUDGET, lebih Rp" + str(total_keluar - batas))
+                        elif total_keluar < batas:
+                            print("Status: UNDER BUDGET, sisa Rp" + str(batas - total_keluar))
+                        else:
+                            print("Status: PAS, pengeluaran sama dengan budget")
+                if ada_budget == False:
+                    print("Belum ada budget untuk bulan ini")
+
+    # ======================================================
+    # FILTER CATATAN (anak dan orang tua)
+    # ======================================================
+    elif aksi == "filter":
+        print("--- Cari Catatan Berdasarkan Filter ---")
+        print("1. Kategori")
+        print("2. Tanggal atau bulan")
+        print("3. Jenis (pemasukan/pengeluaran)")
+        pilih_filter = input("Pilih filter (1/2/3): ")
+
+        kata = ""
+        if pilih_filter == "1":
+            kata = input("Masukkan kategori: ").strip().lower()
+        elif pilih_filter == "2":
+            kata = input("Masukkan tanggal atau bulan (contoh 2026-11 atau 2026-11-05): ").strip()
+        elif pilih_filter == "3":
+            pilih_jenis = input("Jenis (1. pemasukan, 2. pengeluaran): ")
+            if pilih_jenis == "1":
+                kata = "pemasukan"
+            elif pilih_jenis == "2":
+                kata = "pengeluaran"
+        else:
+            print("Pilihan filter tidak ada")
+
+        if kata == "":
+            print("Filter tidak valid atau kosong")
+        else:
+            print(judul_tabel)
+            print(garis)
+            jumlah = 0
+            total = 0
+            for t in transaksi:
+                if t[1] == id_lihat:
+                    cocok = False
+                    if pilih_filter == "1" and t[5] == kata:
+                        cocok = True
+                    elif pilih_filter == "2" and t[2][0:len(kata)] == kata:
+                        cocok = True
+                    elif pilih_filter == "3" and t[4] == kata:
+                        cocok = True
+
+                    if cocok:
+                        print(t[0].ljust(5) + t[2].ljust(12) + t[4].ljust(13) + t[5].ljust(14) + ("Rp" + t[6]).ljust(12) + t[3])
+                        jumlah = jumlah + 1
+                        total = total + int(t[6])
+            print(garis)
+            if jumlah == 0:
+                print("Data tidak ditemukan")
+            else:
+                print("Jumlah data:", jumlah)
+                print("Total nominal: Rp" + str(total))
+
+    # ======================================================
+    # BUAT BUDGET (hanya anak)
+    # ======================================================
+    elif aksi == "budget_buat":
+        print("--- Buat Batas Budget Bulanan ---")
+        bulan_cari = input("Bulan (format YYYY-MM, contoh 2026-11): ").strip()
+
+        bulan_valid = False
+        if len(bulan_cari) == 7 and bulan_cari[4] == "-":
+            if bulan_cari[0:4].isdigit() and bulan_cari[5:7].isdigit():
+                if int(bulan_cari[5:7]) >= 1 and int(bulan_cari[5:7]) <= 12:
+                    bulan_valid = True
+
+        if bulan_valid == False:
+            print("Format bulan salah")
+        else:
+            # satu bulan hanya boleh punya satu budget
+            sudah_ada = False
+            for b in budget:
+                if b[1] == id_login and b[2] == bulan_cari:
+                    sudah_ada = True
+
+            if sudah_ada:
+                print("Budget bulan itu sudah ada, pakai menu ubah budget")
+            else:
+                nominal = input("Batas pengeluaran (angka saja): ").strip()
+                deskripsi = input("Deskripsi: ").replace(",", " ").strip()
+                if nominal.isdigit() == False:
+                    print("Nominal harus angka, budget dibatalkan")
+                elif int(nominal) <= 0:
+                    print("Nominal harus lebih dari 0, budget dibatalkan")
+                else:
+                    terbesar = 0
+                    for b in budget:
+                        if int(b[0]) > terbesar:
+                            terbesar = int(b[0])
+                    id_baru = str(terbesar + 1)
+                    budget.append([id_baru, id_login, bulan_cari, str(int(nominal)), deskripsi])
+                    ada_perubahan = True
+                    print("Budget berhasil dibuat dengan ID", id_baru)
+
+    # ======================================================
+    # LIHAT BUDGET (anak dan orang tua)
+    # ======================================================
+    elif aksi == "budget_lihat":
+        print("--- Batas Budget Bulanan:", nama_dilihat, "---")
+        print("ID".ljust(5) + "Bulan".ljust(10) + "Batas".ljust(12) + "Terpakai".ljust(12) + "Status".ljust(20) + "Deskripsi")
+        print(garis)
+        jumlah = 0
+        for b in budget:
+            if b[1] == id_lihat:
+                jumlah = jumlah + 1
+                # hitung pengeluaran di bulan budget ini (perulangan di dalam perulangan)
+                terpakai = 0
+                for t in transaksi:
+                    if t[1] == id_lihat and t[4] == "pengeluaran" and t[2][0:7] == b[2]:
+                        terpakai = terpakai + int(t[6])
+
+                batas = int(b[3])
+                if terpakai > batas:
+                    status = "Over budget"
+                elif terpakai < batas:
+                    status = "Under budget"
+                else:
+                    status = "Pas"
+                print(b[0].ljust(5) + b[2].ljust(10) + ("Rp" + b[3]).ljust(12) + ("Rp" + str(terpakai)).ljust(12) + status.ljust(20) + b[4])
+        print(garis)
+        if jumlah == 0:
+            print("Belum ada budget")
+
+    # ======================================================
+    # UBAH BUDGET (hanya anak)
+    # ======================================================
+    elif aksi == "budget_ubah":
+        print("--- Ubah Batas Budget ---")
+        id_cari = input("Masukkan ID budget yang ingin diubah: ").strip()
+        ketemu = False
+        for b in budget:
+            if b[0] == id_cari and b[1] == id_login:
+                ketemu = True
+                print("Budget sekarang: bulan", b[2], "| batas Rp" + b[3], "|", b[4])
+                print("Kalau tidak ingin mengubah bagian itu, langsung tekan Enter")
+                nominal_baru = input("Batas baru: ").strip()
+                deskripsi_baru = input("Deskripsi baru: ").replace(",", " ").strip()
+
+                if nominal_baru != "":
+                    if nominal_baru.isdigit() and int(nominal_baru) > 0:
+                        b[3] = str(int(nominal_baru))
+                    else:
+                        print("Nominal tidak valid, batas lama tetap dipakai")
+                if deskripsi_baru != "":
+                    b[4] = deskripsi_baru
+
+                ada_perubahan = True
+                print("Budget berhasil diubah")
+                break
+        if ketemu == False:
+            print("Budget dengan ID itu tidak ditemukan")
+
+    # ======================================================
+    # HAPUS BUDGET (hanya anak)
+    # ======================================================
+    elif aksi == "budget_hapus":
+        print("--- Hapus Batas Budget ---")
+        id_cari = input("Masukkan ID budget yang ingin dihapus: ").strip()
+        ketemu = False
+        for b in budget:
+            if b[0] == id_cari and b[1] == id_login:
+                ketemu = True
+                yakin = input("Yakin ingin menghapus budget bulan " + b[2] + "? (y/n): ").lower()
+                if yakin == "y":
+                    budget.remove(b)
+                    ada_perubahan = True
+                    print("Budget berhasil dihapus")
+                else:
+                    print("Penghapusan dibatalkan")
+                break
+        if ketemu == False:
+            print("Budget dengan ID itu tidak ditemukan")
+
+    # ======================================================
+    # UBAH PROFIL (anak dan orang tua)
+    # ======================================================
+    elif aksi == "profil":
+        print("--- Ubah Profil ---")
+        print("Kalau tidak ingin mengubah bagian itu, langsung tekan Enter")
+        nama_baru = input("Nama baru: ").replace(",", " ").strip()
+        password_baru = input("Password baru (minimal 4 karakter): ").replace(",", " ").strip()
+
+        for a in akun:
+            if a[0] == id_login:
+                if nama_baru != "":
+                    a[1] = nama_baru
+                    nama_login = nama_baru
+                    if role_login == "anak":
+                        nama_dilihat = nama_baru
+                    ada_perubahan = True
+                    print("Nama berhasil diubah")
+                if password_baru != "":
+                    if len(password_baru) >= 4:
+                        a[3] = password_baru
+                        ada_perubahan = True
+                        print("Password berhasil diubah")
+                    else:
+                        print("Password minimal 4 karakter, password lama tetap dipakai")
+
+    # ======================================================
+    # SIMPAN KE FILE CSV
+    # ======================================================
+    # kalau ada yang berubah, isi list ditulis ulang ke file csv
+    # supaya data tidak hilang waktu program ditutup
+    if ada_perubahan:
+        file = open("user.csv", "w")
+        file.write("id_akun,nama,username,password,role,id_anak\n")
+        for a in akun:
+            file.write(a[0] + "," + a[1] + "," + a[2] + "," + a[3] + "," + a[4] + "," + a[5] + "\n")
+        file.close()
+
+        file = open("transaksi.csv", "w")
+        file.write("id_transaksi,id_akun,tanggal,keterangan,jenis,kategori,nominal\n")
+        for t in transaksi:
+            file.write(t[0] + "," + t[1] + "," + t[2] + "," + t[3] + "," + t[4] + "," + t[5] + "," + t[6] + "\n")
+        file.close()
+
+        file = open("budget.csv", "w")
+        file.write("id_budget,id_akun,bulan,nominal_batas,deskripsi\n")
+        for b in budget:
+            file.write(b[0] + "," + b[1] + "," + b[2] + "," + b[3] + "," + b[4] + "\n")
+        file.close()

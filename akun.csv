@@ -1,0 +1,6 @@
+id_akun,nama,username,password,role,id_anak
+1,put,pp,1234,anak,-
+2,siti,siti22,4321,ortu,1
+3,apip,kaciw,654321,anak,-
+4,bapip,bapipp,0987,ortu,3
+5,pipip,pipp,5678,ortu,3
