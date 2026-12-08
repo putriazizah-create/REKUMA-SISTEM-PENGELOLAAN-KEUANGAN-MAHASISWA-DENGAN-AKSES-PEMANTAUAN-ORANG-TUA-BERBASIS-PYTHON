@@ -1,17 +1,3 @@
-# ==========================================================
-# REKUMA
-# Aplikasi Pencatatan dan Pemantauan Keuangan Keluarga
-#
-# Role:
-# 1. Anak  : mengelola catatan dan budget miliknya.
-# 2. Ortu  : memantau keuangan anak yang terhubung.
-#
-# File CSV:
-# akun.csv      : data akun
-# transaksi.csv : data pemasukan dan pengeluaran
-# budgeting.csv : data batas anggaran bulanan
-# ==========================================================
-
 import csv
 import os
 from datetime import datetime
@@ -23,11 +9,6 @@ from rich.text import Text
 
 console = Console()
 
-
-# ==========================================================
-# 1. KONSTANTA DAN HEADER CSV
-# ==========================================================
-
 FILE_AKUN = "akun.csv"
 FILE_TRANSAKSI = "transaksi.csv"
 FILE_BUDGET = "budgeting.csv"
@@ -36,7 +17,6 @@ HEADER_AKUN = [
     "id_akun", "nama", "username", "password", "role", "id_anak"
 ]
 
-# Kategori dan keterangan disimpan pada kolom yang berbeda.
 HEADER_TRANSAKSI = [
     "id_transaksi", "id_akun", "tanggal", "keterangan",
     "jenis", "kategori", "nominal"
@@ -46,12 +26,6 @@ HEADER_BUDGET = [
     "id_budget", "id_akun", "bulan", "nominal_batas", "deskripsi"
 ]
 
-
-# ==========================================================
-# 2. FUNGSI UMUM FILE HANDLING
-# Setiap fungsi membuka file hanya saat dibutuhkan.
-# with open akan menutup file secara otomatis.
-# ==========================================================
 
 def siapkan_file(nama_file, header):
     """Membuat file CSV beserta header jika file belum tersedia."""
@@ -115,10 +89,6 @@ def cari_id_baru(data):
 
     return str(terbesar + 1)
 
-
-# ==========================================================
-# 3. FUNGSI VALIDASI DAN TAMPILAN
-# ==========================================================
 
 def bersihkan_layar():
     os.system("cls" if os.name == "nt" else "clear")
@@ -215,7 +185,6 @@ def tampilkan_transaksi_per_kategori(data):
         ascending=False
     )
 
-    # Mengelompokkan transaksi berdasarkan kategori.
     for kategori, kelompok in dataframe.groupby("kategori", sort=True):
         tabel = Table(
             title=f"KATEGORI: {kategori.upper()}",
@@ -247,10 +216,6 @@ def tampilkan_ringkasan(total_masuk, total_keluar):
     print("Total pengeluaran:", rupiah(total_keluar))
     print("Saldo akhir      :", rupiah(saldo))
 
-
-# ==========================================================
-# 4. LOGIN, REGISTER, DAN PROFIL
-# ==========================================================
 
 def login():
     """Fitur login pengguna."""
@@ -448,10 +413,6 @@ def menu_profil(sesi):
             print("Pilihan tidak tersedia.")
             jeda()
 
-
-# ==========================================================
-# 5. FITUR CATATAN KEUANGAN
-# ==========================================================
 
 def tambah_transaksi(sesi):
     """Menambahkan catatan pemasukan atau pengeluaran."""
@@ -708,10 +669,6 @@ def menu_catatan(sesi, hanya_lihat=False):
             jeda()
 
 
-# ==========================================================
-# 6. FITUR LAPORAN KEUANGAN
-# ==========================================================
-
 def laporan_bulanan(sesi):
     """Membuat rekap pemasukan dan pengeluaran per bulan."""
     bersihkan_layar()
@@ -736,7 +693,6 @@ def laporan_bulanan(sesi):
     print("Jumlah transaksi:", len(transaksi))
     tampilkan_ringkasan(total_masuk, total_keluar)
 
-    # Nested loop: mengelompokkan transaksi pengeluaran berdasarkan kategori.
     pengeluaran = [t for t in transaksi if t[4] == "pengeluaran"]
     kategori = sorted(set(t[5] for t in pengeluaran))
 
@@ -764,7 +720,7 @@ def bandingkan_budget(id_anak, bulan, total_keluar):
             batas = int(data[3])
             sisa = batas - total_keluar
 
-            # Float digunakan untuk menghitung persentase pemakaian budget.
+           
             persentase = (total_keluar / batas) * 100 if batas > 0 else 0.0
 
             print("\nPERBANDINGAN BUDGET")
@@ -785,9 +741,7 @@ def bandingkan_budget(id_anak, bulan, total_keluar):
     print("\nBelum ada budget untuk bulan tersebut.")
 
 
-# ==========================================================
-# 7. FITUR BUDGET BULANAN
-# ==========================================================
+
 
 def buat_budget(sesi):
     """Membuat batas pengeluaran untuk satu bulan."""
@@ -993,9 +947,6 @@ def menu_budget(sesi, hanya_lihat=False):
             jeda()
 
 
-# ==========================================================
-# 8. MENU LAPORAN DAN MENU UTAMA
-# ==========================================================
 
 def menu_laporan(sesi):
     """Submenu laporan keuangan."""
@@ -1123,10 +1074,8 @@ def menu_ortu(sesi):
             jeda()
 
 
-# ==========================================================
-# 9. PROGRAM UTAMA
-# while hanya mengatur alur menu dan memanggil fungsi.
-# ==========================================================
+
+
 
 def main():
     siapkan_file(FILE_AKUN, HEADER_AKUN)
